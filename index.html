@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>lcsezX 🇧🇷 | Criador de Conteúdo & Dev Mobile</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a0000 100%);
+            color: #f0f0f0;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 0, 0, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Loading */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a0a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s, visibility 0.5s;
+        }
+
+        .loading.hide {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 0, 0, 0.2);
+            border-top: 4px solid #ff0000;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-left: 20px;
+            font-size: 20px;
+            letter-spacing: 2px;
+        }
+
+        .loading-dots span {
+            animation: blink 1.4s infinite;
+            font-size: 24px;
+        }
+
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s, transform 0.6s;
+        }
+
+        .container.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.1);
+        }
+
+        .avatar {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 3px solid #ff0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+            object-fit: cover;
+        }
+
+        .avatar:hover {
+            transform: scale(1.05);
+        }
+
+        .header h1 {
+            font-size: 48px;
+            background: linear-gradient(135deg, #ff0000, #ff4444);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(255, 0, 0, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            border: 1px solid rgba(255, 0, 0, 0.5);
+            margin-top: 10px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .tab-btn {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            padding: 12px 28px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #f0f0f0;
+            cursor: pointer;
+            border-radius: 30px;
+            transition: all 0.3s;
+            backdrop-filter: blur(5px);
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 0, 0, 0.2);
+            border-color: #ff0000;
+            transform: translateY(-2px);
+        }
+
+        .tab-btn.active {
+            background: #ff0000;
+            border-color: #ff0000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        }
+
+        /* Conteúdo das abas - COM ANIMAÇÃO */
+        .tab-content {
+            display: none;
+            animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 0, 0, 0.2);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: rgba(255, 0, 0, 0.5);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .card h3 {
+            color: #ff4444;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+
+        .card p {
+            color: #ccc;
+            margin-bottom: 15px;
+        }
+
+        /* Grid de projetos */
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .project-item {
+            background: rgba(255, 0, 0, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 0, 0, 0.2);
+        }
+
+        .project-item:hover {
+            transform: translateY(-5px);
+            border-color: #ff0000;
+            box-shadow: 0 5px 20px rgba(255, 0, 0, 0.2);
+        }
+
+        .project-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .project-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #ff6666;
+        }
+
+        .project-desc {
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        /* Botão padrão */
+        .action-btn {
+            background: rgba(255, 0, 0, 0.3);
+            border: 1px solid #ff0000;
+            color: #ff6666;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 12px;
+            transition: all 0.3s;
+            margin-right: 8px;
+        }
+
+        .action-btn:hover {
+            background: #ff0000;
+            color: white;
+        }
+
+        /* Redes sociais */
+        .social-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .social-card {
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 20px;
+            padding: 20px 30px;
+            text-align: center;
+            min-width: 180px;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            text-decoration: none;
+            color: #f0f0f0;
+            cursor: pointer;
+        }
+
+        .social-card:hover {
+            transform: translateY(-5px);
+            border-color: #ff0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.3);
+        }
+
+        .social-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .social-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .social-user {
+            font-size: 12px;
+            color: #ff6666;
+        }
+
+        /* Botão convite */
+        .invite-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff0000, #cc0000);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: bold;
+            margin-top: 15px;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .invite-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        /* Pop-up overlay */
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .popup-box {
+            background: linear-gradient(135deg, #1a1a1a, #0a0a0a);
+            border: 2px solid #ff0000;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(255, 0, 0, 0.3);
+            animation: popIn 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .popup-box h3 {
+            color: #ff4444;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+
+        .popup-box p {
+            color: #ccc;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            max-height: 400px;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .popup-box button {
+            background: #ff0000;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .popup-box button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 40px;
+            border-top: 1px solid rgba(255, 0, 0, 0.2);
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #ff0000;
+            border-radius: 10px;
+        }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 32px; }
+            .avatar { width: 100px; height: 100px; }
+            .tab-btn { padding: 8px 16px; font-size: 14px; }
+            .card h3 { font-size: 20px; }
+            .social-card { padding: 15px 20px; min-width: 140px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">
+        CARREGANDO
+        <span class="loading-dots">
+            <span>.</span><span>.</span><span>.</span>
+        </span>
+    </div>
+</div>
+
+<div class="container" id="container">
+    <!-- Header -->
+    <div class="header">
+        <img src="https://cdn.discordapp.com/attachments/1494748203520622743/1495189515143221408/lv_0_202603261537351.png" alt="lcsezX" class="avatar" onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'">
+        <h1>lcsezX 🇧🇷</h1>
+        <p style="font-size: 18px; color: #ff6666;">Criador de Conteúdo & Dev Mobile</p>
+        <div class="badge">🎮 Criador de conteúdo | 🤖 Dev de Bots</div>
+    </div>
+
+    <!-- Abas -->
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="inicio">🏠 Início</button>
+        <button class="tab-btn" data-tab="bots">🤖 Meus Bots</button>
+        <button class="tab-btn" data-tab="termux">💻 Termux Commands</button>
+        <button class="tab-btn" data-tab="parceiros">🤝 Parceiros</button>
+        <button class="tab-btn" data-tab="social">📱 Redes Sociais</button>
+    </div>
+
+    <!-- Aba Início -->
+    <div class="tab-content active" id="inicio">
+        <div class="card">
+            <h3>👋 Sobre mim</h3>
+            <p>Meu nome é lcsezX, eu sou criador de conteúdo e desenvolvedor focado no universo mobile, sempre explorando novas ideias e criando soluções diferenciadas dentro do Discord e outras plataformas.</p>
+            <p>Tenho experiência com desenvolvimento de bots, automações e projetos personalizados, buscando sempre entregar algo funcional, estiloso e fora do comum.</p>
+            <p>Gosto de testar limites, aprender na prática e transformar ideias em realidade, seja criando sistemas, painéis ou experiências únicas. Meu objetivo é evoluir constantemente e deixar minha marca na comunidade, mostrando criatividade, consistência e visão própria em tudo que faço.</p>
+        </div>
+
+        <div class="card">
+            <h3>🎯 Especialidades</h3>
+            <div class="projects-grid">
+                <div class="project-item">
+                    <div class="project-icon">🤖</div>
+                    <div class="project-title">Bots para Discord</div>
+                    <div class="project-desc">Bots completos com moderação, economia, IA e muito mais</div>
+                </div>
+                <div class="project-item">
+                    <div class="project-icon">⚙️</div>
+                    <div class="project-title">Automações</div>
+                    <div class="project-desc">Scripts e sistemas personalizados</div>
+                </div>
+                <div class="project-item">
+                    <div class="project-icon">📱</div>
+                    <div class="project-title">Ferramentas Mobile</div>
+                    <div class="project-desc">Otimizadas para performance em celulares</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aba Meus Bots -->
+    <div class="tab-content" id="bots">
+        <div class="card">
+            <h3>🤖 JoãoMOD Bot</h3>
+            <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                <img src="https://cdn.discordapp.com/attachments/1494748203520622743/1495191217007231127/Screenshot_20260417_225722_CapCut.jpg" alt="JoãoMOD" style="width: 80px; height: 80px; border-radius: 50%; border: 2px solid #ff0000;">
+                <div>
+                    <p><strong>📌 Tipo:</strong> Moderação</p>
+                    <p>Bot completo com moderação, economia, IA e sistema de níveis!</p>
+                </div>
+            </div>
+            <a href="https://discord.com/oauth2/authorize?client_id=1484642268685144124&permissions=8&scope=bot%20applications.commands" class="invite-btn" target="_blank">➕ Adicionar JoãoMOD Bot</a>
+        </div>
+
+        <div class="card">
+            <h3>🆓 Free org bot</h3>
+            <p><strong>📌 Tipo:</strong> Bot próprio de servidor</p>
+            <p>Bot gratuito e personalizável para seu servidor!</p>
+            <button class="action-btn" onclick="showFreeOrgPopup()">📋 Saber mais</button>
+        </div>
+
+        <div class="card">
+            <h3>⚔️ Raid MDR</h3>
+            <p><strong>📌 Tipo:</strong> Raid</p>
+            <p>Ferramenta avançada para proteção e segurança.</p>
+        </div>
+    </div>
+
+    <!-- Aba Termux Commands -->
+    <div class="tab-content" id="termux">
+        <div class="card">
+            <h3>💻 Comandos Termux</h3>
+            <p>Comandos para uso no Termux (Android).</p>
+            <div class="projects-grid">
+                <div class="project-item">
+                    <div class="project-icon">🎭</div>
+                    <div class="project-title">Comando para raid disfarçada (Discord)</div>
+                    <div class="project-desc">Execute ataques de raid de forma discreta</div>
+                    <button class="action-btn" onclick="showDevPopup()">📋 Copiar comando</button>
+                </div>
+                <div class="project-item">
+                    <div class="project-icon">📋</div>
+                    <div class="project-title">Comando para clonar servidor (Discord)</div>
+                    <div class="project-desc">Clone estruturas de servidores Discord</div>
+                    <button class="action-btn" onclick="showDevPopup()">📋 Copiar comando</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aba Parceiros -->
+    <div class="tab-content" id="parceiros">
+        <div class="card">
+            <h3>🤝 Nossos Parceiros</h3>
+            <div class="projects-grid">
+                <!-- Zx・Evolutions -->
+                <div class="project-item">
+                    <div class="project-icon">🔥</div>
+                    <div class="project-title">Zx・Evolutions</div>
+                    <div class="project-desc">Streamings, Nitro, Inpulsos e mais!</div>
+                    <div>
+                        <button class="action-btn" onclick="showZxEvolutionsPopup()">📖 Sobre</button>
+                        <button class="action-btn" onclick="copyLink('https://discord.gg/tknw8hW9Pb', 'Zx・Evolutions')">🔗 Copiar Link</button>
+                    </div>
+                </div>
+                <!-- Brasil MC -->
+                <div class="project-item">
+                    <div class="project-icon">🇧🇷</div>
+                    <div class="project-title">Brasil MC</div>
+                    <div class="project-desc">Comunidade Brasileira</div>
+                    <div>
+                        <button class="action-btn" onclick="showDevPopup('Nenhuma descrição cadastrada ainda')">📖 Sobre</button>
+                        <button class="action-btn" onclick="copyLink('https://discord.gg/ZNfy7mSRx', 'Brasil MC')">🔗 Copiar Link</button>
+                    </div>
+                </div>
+                <!-- SpecterTeam -->
+                <div class="project-item">
+                    <div class="project-icon">👻</div>
+                    <div class="project-title">SpecterTeam</div>
+                    <div class="project-desc">O terror das panelinhas</div>
+                    <div>
+                        <button class="action-btn" onclick="showSpecterPopup()">📖 Sobre</button>
+                        <button class="action-btn" onclick="copyLink('https://discord.gg/EfTZQv6apB', 'SpecterTeam')">🔗 Copiar Link</button>
+                    </div>
+                </div>
+                <!-- XL APOSTAS Free fire -->
+                <div class="project-item">
+                    <div class="project-icon">🎰</div>
+                    <div class="project-title">XL APOSTAS Free fire</div>
+                    <div class="project-desc">Apostas e diversão no Free Fire</div>
+                    <div>
+                        <button class="action-btn" onclick="showDevPopup('Nenhuma descrição cadastrada ainda')">📖 Sobre</button>
+                        <button class="action-btn" onclick="copyLink('https://discord.gg/UHAzpGesW', 'XL APOSTAS Free fire')">🔗 Copiar Link</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aba Redes Sociais -->
+    <div class="tab-content" id="social">
+        <div class="card">
+            <h3>📱 Minhas Redes</h3>
+            <div class="social-links">
+                <div class="social-card" onclick="openLink('https://www.instagram.com/lcsezinn')">
+                    <span class="social-icon">📷</span>
+                    <span class="social-name">Instagram</span>
+                    <span class="social-user">@lcsezinn</span>
+                </div>
+                <div class="social-card" onclick="openLink('https://www.instagram.com/lcsezx1')">
+                    <span class="social-icon">📷</span>
+                    <span class="social-name">Instagram</span>
+                    <span class="social-user">@lcsezx1</span>
+                </div>
+                <div class="social-card" onclick="openLink('https://www.tiktok.com/@lcsezx')">
+                    <span class="social-icon">🎵</span>
+                    <span class="social-name">TikTok</span>
+                    <span class="social-user">@lcsezx</span>
+                </div>
+                <div class="social-card" onclick="openLink('https://x.com/lcsezXcontaff')">
+                    <span class="social-icon">🐦</span>
+                    <span class="social-name">Twitter/X</span>
+                    <span class="social-user">@lcsezXcontaff</span>
+                </div>
+                <div class="social-card" onclick="openLink('https://discord.gg/bDBX8GuZuy')">
+                    <span class="social-icon">💬</span>
+                    <span class="social-name">Discord</span>
+                    <span class="social-user">Servidor</span>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>📧 Contato</h3>
+            <p>Para parcerias, propostas ou dúvidas, entre em contato pelo Discord ou Instagram.</p>
+            <p style="margin-top: 10px;">💡 <strong>Servidor Discord:</strong> discord.gg/bDBX8GuZuy</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>lcsezX 🇧🇷 - Criador de Conteúdo & Desenvolvedor Mobile</p>
+        <p>🗣️ "Pode cre, fé em Deus que o bagulho vai ficar liso!"</p>
+        <p style="margin-top: 10px;">© 2026 - Todos os direitos reservados</p>
+    </div>
+</div>
+
+<script>
+    // Pop-up de boas-vindas ao entrar
+    window.addEventListener('load', function() {
+        setTimeout(function() {
+            document.getElementById('loading').classList.add('hide');
+            document.getElementById('container').classList.add('show');
+            showWelcomePopup();
+        }, 1500);
+    });
+
+    function showWelcomePopup() {
+        showPopup("🎉 Bem-vindo!", "Bem vindo ao site do lcsezX! Explore tudo que tem aqui");
+    }
+
+    // Função geral de pop-up
+    function showPopup(title, message) {
+        const overlay = document.createElement('div');
+        overlay.className = 'popup-overlay';
+        overlay.innerHTML = `
+            <div class="popup-box">
+                <h3>${title}</h3>
+                <p>${message}</p>
+                <button onclick="this.closest('.popup-overlay').remove()">OK</button>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+    }
+
+    // Pop-up do Free org bot
+    function showFreeOrgPopup() {
+        showPopup("⚠️ Atenção", "Este bot ainda está em desenvolvimento");
+    }
+
+    // Pop-up de desenvolvimento (Termux e outros)
+    function showDevPopup(customMessage = null) {
+        const message = customMessage || "⏳ Em desenvolvimento... Disponível em breve!";
+        showPopup("⏳ Em desenvolvimento", message);
+    }
+
+    // Pop-up Zx・Evolutions
+    function showZxEvolutionsPopup() {
+        const text = `🔥 Zx・Evolutions
+
+Novo Servidor da ZX Agora Fornecendo Vários Produtos!
+
+📦 Produtos:
+
+📷〃Streamings - Todos Abaixo De 2 Reais
+
+🚀〃Produtos Discord - Nitradas Anual, mensal E links
+
+💉〃Inpulsos - A preço de banana
+
+🗡️〃Produtos FF - Conta Guest (conta lv15) apenas 2 pila
+
+E muitos outros! Entre agora na Zx・Evolutions!
+
+⚡ Diferenciais:
+✔️ Preços acessíveis
+✔️ Entrega rápida
+✔️ Variedade de produtos
+✔️ Atendimento de qualidade
+
+📩 Entre agora: https://discord.gg/tknw8hW9Pb`;
+        
+        showPopup("📖 Sobre a Zx・Evolutions", text.replace(/\n/g, '<br>'));
+    }
+
+    // Pop-up SpecterTeam
+    function showSpecterPopup() {
+        const text = `👻 SPECTERTEAM - O TERROR DAS PANELINHAS
+
+A SpecterTeam nasceu com um propósito: acabar com as panelinhas, os servidores de golpe e qualquer tipo de injustiça no Discord.
+
+Não somos um grupo comum. Não temos regras de palavrão, não temos mimimi, não temos frescura. Nosso foco é único e exclusivamente nas panelas que ameaçam pessoas inocentes.
+
+Com o MDR Security e o Specter Terminal, nós temos o poder de derrubar qualquer servidor que tente prejudicar os outros. Não pedimos permissão. Não avisamos. Apenas agimos.
+
+Se você é panela, corra. Se você é golpista, se esconda. Se você é um dos nossos, saiba que tem todo o poder do SpecterTeam ao seu lado.
+
+A justiça será feita. Sem choro. Sem dó. Sem piedade.
+
+SpecterTeam - O fantasma que assombra as panelas.`;
+        
+        showPopup("📖 Sobre a SpecterTeam", text.replace(/\n/g, '<br>'));
+    }
+
+    // Função para copiar link
+    function copyLink(link, nome) {
+        navigator.clipboard.writeText(link).then(() => {
+            showPopup("✅ Link copiado!", `O link do ${nome} foi copiado para sua área de transferência!`);
+        }).catch(() => {
+            showPopup("❌ Erro", "Não foi possível copiar o link. Tente manualmente.");
+        });
+    }
+
+    // Função para abrir link (redirecionamento automático)
+    function openLink(url) {
+        window.open(url, '_blank');
+    }
+
+    // Sistema de abas com animação
+    const tabs = document.querySelectorAll('.tab-btn');
+    const contents = document.querySelectorAll('.tab-content');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const tabId = tab.getAttribute('data-tab');
+            
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+            
+            tab.classList.add('active');
+            const activeContent = document.getElementById(tabId);
+            activeContent.classList.add('active');
+        });
+    });
+
+    console.log('%c🇧🇷 lcsezX - Criador de Conteúdo & Dev Mobile', 'color: #ff0000; font-size: 16px; font-weight: bold;');
+    console.log('%c🗣️ "Pode cre, fé em Deus que o bagulho vai ficar liso!"', 'color: #ff6666; font-size: 12px;');
+</script>
+
+</body>
+</html>
